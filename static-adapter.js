@@ -178,8 +178,6 @@
 
   // Refined welcome modal (public simulated demo only — once per browser session)
   function mountDemoNotice() {
-    if (sessionStorage.getItem("z7-welcome-seen") === "1") return;
-
     const style = document.createElement("style");
     style.id = "z7-welcome-style";
     style.textContent = `
@@ -224,7 +222,8 @@
 
       .z7-wl-title {
         margin: 0 0 18px;
-        font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+        font-family: Baskerville, "Times New Roman", "Palatino Linotype", Georgia, serif;
+        font-variant-numeric: lining-nums;
         font-size: 22px;
         font-weight: 400;
         line-height: 1.25;
@@ -251,6 +250,7 @@
       .z7-wl-signoff {
         margin: 18px 0 26px;
         font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+        font-variant-numeric: lining-nums;
         font-style: italic;
         font-size: 13.5px;
         line-height: 1.55;
@@ -312,7 +312,6 @@
     const dismiss = () => {
       if (closed) return;
       closed = true;
-      sessionStorage.setItem("z7-welcome-seen", "1");
       backdrop.classList.remove("open");
       document.removeEventListener("keydown", onKey);
       setTimeout(() => backdrop.remove(), 220);
