@@ -176,103 +176,159 @@
     }
   }
 
-  // Institutional floating research environment notification (non-blocking, once per session)
+  // Refined welcome modal (public simulated demo only — once per browser session)
   function mountDemoNotice() {
-    if (sessionStorage.getItem("z7-env-notice-ok") === "1") return;
+    if (sessionStorage.getItem("z7-welcome-seen") === "1") return;
 
     const style = document.createElement("style");
-    style.id = "z7-env-notice-style";
+    style.id = "z7-welcome-style";
     style.textContent = `
-      .z7-env-notice {
-        position: fixed; right: 20px; bottom: 20px; z-index: 9000;
-        width: 380px; max-width: calc(100vw - 32px);
+      .z7-wl-backdrop {
+        position: fixed; inset: 0; z-index: 9000;
+        display: flex; align-items: center; justify-content: center;
+        padding: 24px;
+        background: rgba(15, 23, 42, 0.22);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        opacity: 0;
+        transition: opacity 200ms ease;
+      }
+      [data-theme="dark"] .z7-wl-backdrop {
+        background: rgba(8, 11, 16, 0.48);
+      }
+      .z7-wl-backdrop.open { opacity: 1; }
+
+      .z7-wl-modal {
+        width: 100%; max-width: 440px;
+        padding: 32px;
+        border-radius: 10px;
         background: #ffffff;
-        border: 1px solid #cbd5e1;
-        border-top: 2px solid #0f172a;
-        border-radius: 6px;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-        padding: 16px 18px 14px;
-        color: #0f172a;
+        border: 1px solid #dfe4ec;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14);
+        color: #1e293b;
         font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        opacity: 0; transform: translateY(8px);
+        opacity: 0;
+        transform: translateY(6px);
         transition: opacity 200ms ease, transform 200ms ease;
       }
-      [data-theme="dark"] .z7-env-notice {
+      [data-theme="dark"] .z7-wl-modal {
         background: #151a22;
-        border-color: #2d3748;
-        border-top-color: #4f83f0;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-        color: #e5e9f0;
+        border-color: #2a3342;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.50);
+        color: #cbd5e1;
       }
-      .z7-env-notice.open {
-        opacity: 1; transform: translateY(0);
+      .z7-wl-backdrop.open .z7-wl-modal {
+        opacity: 1;
+        transform: translateY(0);
       }
-      .z7-env-wordmark {
-        font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em;
-        text-transform: uppercase; color: #0f172a;
-        padding-bottom: 8px; margin-bottom: 10px;
-        border-bottom: 1px solid #e2e8f0;
-        display: flex; align-items: baseline; gap: 6px;
+
+      .z7-wl-title {
+        margin: 0 0 18px;
+        font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+        font-size: 22px;
+        font-weight: 400;
+        line-height: 1.25;
+        letter-spacing: -0.015em;
+        color: #0f172a;
       }
-      .z7-env-wordmark span {
-        font-weight: 500; color: #64748b; letter-spacing: 0.06em;
-      }
-      [data-theme="dark"] .z7-env-wordmark {
-        color: #f1f5f9; border-bottom-color: #252d3a;
-      }
-      [data-theme="dark"] .z7-env-wordmark span { color: #8b98ab; }
-      .z7-env-title {
-        margin: 0 0 6px; font-size: 13px; font-weight: 600;
-        letter-spacing: -0.01em;
-      }
-      .z7-env-body {
-        margin: 0 0 14px; font-size: 12px; line-height: 1.5;
+      [data-theme="dark"] .z7-wl-title { color: #f1f5f9; }
+
+      .z7-wl-body {
+        margin: 0 0 14px;
+        font-size: 13.5px;
+        font-weight: 400;
+        line-height: 1.62;
         color: #334155;
       }
-      [data-theme="dark"] .z7-env-body { color: #b4bfcf; }
-      .z7-env-foot {
-        display: flex; justify-content: flex-end;
+      [data-theme="dark"] .z7-wl-body { color: #b4bfcf; }
+
+      .z7-wl-body strong {
+        font-weight: 500;
+        color: #0f172a;
       }
-      .z7-env-ok {
+      [data-theme="dark"] .z7-wl-body strong { color: #e5e9f0; }
+
+      .z7-wl-signoff {
+        margin: 18px 0 26px;
+        font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+        font-style: italic;
+        font-size: 13.5px;
+        line-height: 1.55;
+        color: #475569;
+      }
+      [data-theme="dark"] .z7-wl-signoff { color: #94a3b8; }
+
+      .z7-wl-actions {
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .z7-wl-ok {
         border: 1px solid #0f172a;
-        background: #0f172a; color: #ffffff;
-        border-radius: 4px; padding: 6px 18px;
-        font-family: inherit; font-size: 11.5px; font-weight: 600;
-        letter-spacing: 0.02em; cursor: pointer;
+        background: #0f172a;
+        color: #ffffff;
+        border-radius: 6px;
+        padding: 8px 24px;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+        cursor: pointer;
         transition: background 150ms ease, border-color 150ms ease;
       }
-      .z7-env-ok:hover { background: #1e293b; border-color: #1e293b; }
-      [data-theme="dark"] .z7-env-ok {
-        background: #1e40af; border-color: #2b52c9; color: #ffffff;
+      .z7-wl-ok:hover { background: #1e293b; border-color: #1e293b; }
+      [data-theme="dark"] .z7-wl-ok {
+        background: #1e3a8a;
+        border-color: #2b4fb5;
+        color: #f8fafc;
       }
-      [data-theme="dark"] .z7-env-ok:hover {
-        background: #254cc2; border-color: #3b63d9;
+      [data-theme="dark"] .z7-wl-ok:hover {
+        background: #2548ad;
+        border-color: #3b63d1;
       }
     `;
     document.head.appendChild(style);
 
-    const panel = document.createElement("aside");
-    panel.className = "z7-env-notice";
-    panel.setAttribute("role", "status");
-    panel.setAttribute("aria-live", "polite");
-    panel.innerHTML = `
-      <div class="z7-env-wordmark">Z-7 <span>Research</span></div>
-      <div class="z7-env-title">Public Demo · Simulated Market Data</div>
-      <p class="z7-env-body">
-        This interactive environment runs on reproducible synthetic OHLCV data (seed 20261227) using fictional tickers (ALPHA–EPSILON). Original aggregate official NSE backtest results are available separately under the <strong>NSE Results</strong> tab.
-      </p>
-      <div class="z7-env-foot">
-        <button type="button" class="z7-env-ok" id="z7-env-ok-btn">OK</button>
+    const backdrop = document.createElement("div");
+    backdrop.className = "z7-wl-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-labelledby", "z7-wl-title");
+    backdrop.innerHTML = `
+      <div class="z7-wl-modal">
+        <h2 id="z7-wl-title" class="z7-wl-title">Welcome to Z-7 Research.</h2>
+        <p class="z7-wl-body">I built Z-7 to make trading decisions easier to understand, not just easier to execute.</p>
+        <p class="z7-wl-body">This demo uses simulated market data. You can explore the original historical backtest results under <strong>NSE Results</strong>.</p>
+        <p class="z7-wl-signoff">I hope you enjoy exploring it as much as I enjoyed building it.</p>
+        <div class="z7-wl-actions">
+          <button type="button" class="z7-wl-ok" id="z7-wl-ok-btn">OK</button>
+        </div>
       </div>
     `;
-    document.body.appendChild(panel);
-    requestAnimationFrame(() => panel.classList.add("open"));
+    document.body.appendChild(backdrop);
+    requestAnimationFrame(() => backdrop.classList.add("open"));
 
-    panel.querySelector("#z7-env-ok-btn").addEventListener("click", () => {
-      sessionStorage.setItem("z7-env-notice-ok", "1");
-      panel.classList.remove("open");
-      setTimeout(() => panel.remove(), 220);
-    });
+    let closed = false;
+    const dismiss = () => {
+      if (closed) return;
+      closed = true;
+      sessionStorage.setItem("z7-welcome-seen", "1");
+      backdrop.classList.remove("open");
+      document.removeEventListener("keydown", onKey);
+      setTimeout(() => backdrop.remove(), 220);
+    };
+
+    const onKey = (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        dismiss();
+      }
+    };
+
+    const btn = backdrop.querySelector("#z7-wl-ok-btn");
+    btn.addEventListener("click", dismiss);
+    document.addEventListener("keydown", onKey);
+    setTimeout(() => btn.focus(), 60);
   }
 
   document.addEventListener("DOMContentLoaded", () => {
