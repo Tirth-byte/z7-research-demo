@@ -176,7 +176,7 @@
     }
   }
 
-  // Compact Apple-style frosted toast (non-blocking, auto-dismisses cleanly)
+  // Small centered Apple-style frosted notice box (non-blocking, auto-fades out in 3.2s)
   function mountDemoNotice() {
     if (sessionStorage.getItem("z7-demo-notice-dismissed") === "1") return;
 
@@ -184,43 +184,39 @@
     style.id = "z7-demo-notice-style";
     style.textContent = `
       .z7-toast {
-        position: fixed; right: 18px; bottom: 18px; z-index: 9000;
-        width: 320px; max-width: calc(100vw - 36px);
-        padding: 12px 14px;
+        position: fixed; left: 50%; top: 50%; z-index: 9000;
+        transform: translate(-50%, -44%) scale(0.96);
+        width: 290px; max-width: calc(100vw - 32px);
+        padding: 13px 16px;
         border-radius: 12px;
-        background: rgba(255, 255, 255, 0.78);
+        background: rgba(255, 255, 255, 0.72);
         border: 1px solid rgba(15, 23, 42, 0.10);
-        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.75);
-        backdrop-filter: blur(20px) saturate(180%);
-        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(22px) saturate(180%);
+        -webkit-backdrop-filter: blur(22px) saturate(180%);
         color: #0f172a;
+        text-align: center;
+        pointer-events: none;
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
-        opacity: 0; transform: translateY(10px);
-        transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        opacity: 0;
+        transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
       }
       [data-theme="dark"] .z7-toast {
-        background: rgba(21, 26, 34, 0.80);
+        background: rgba(21, 26, 34, 0.74);
         border-color: rgba(255, 255, 255, 0.12);
-        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
         color: #f1f5f9;
       }
-      .z7-toast.open { opacity: 1; transform: translateY(0); }
-      .z7-toast-head {
-        display: flex; align-items: center; justify-content: space-between;
-        gap: 8px; margin-bottom: 3px;
+      .z7-toast.open {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
       }
       .z7-toast-title {
-        font-size: 12px; font-weight: 600; letter-spacing: -0.01em;
+        display: block; font-size: 12.5px; font-weight: 600;
+        letter-spacing: -0.01em; margin-bottom: 3px;
       }
-      .z7-toast-close {
-        border: none; background: transparent; color: #64748b;
-        font-size: 15px; line-height: 1; padding: 0 2px; cursor: pointer;
-      }
-      .z7-toast-close:hover { color: #0f172a; }
-      [data-theme="dark"] .z7-toast-close { color: #94a3b8; }
-      [data-theme="dark"] .z7-toast-close:hover { color: #f8fafc; }
       .z7-toast-body {
-        margin: 0; font-size: 11.5px; line-height: 1.42; color: #475569;
+        margin: 0; font-size: 11px; line-height: 1.4; color: #475569;
       }
       [data-theme="dark"] .z7-toast-body { color: #b4bfcf; }
     `;
@@ -231,31 +227,17 @@
     toast.setAttribute("role", "status");
     toast.setAttribute("aria-live", "polite");
     toast.innerHTML = `
-      <div class="z7-toast-head">
-        <span class="z7-toast-title">Public Demo · Simulated Data</span>
-        <button type="button" class="z7-toast-close" aria-label="Dismiss">&times;</button>
-      </div>
-      <p class="z7-toast-body">
-        Using synthetic tickers (ALPHA–EPSILON, seed 20261227). Real NSE aggregates are under <strong>NSE Results</strong>.
-      </p>
+      <span class="z7-toast-title">Public Demo · Synthetic Data</span>
+      <p class="z7-toast-body">Fictional tickers for demo only. Real NSE aggregates in <strong>NSE Results</strong>.</p>
     `;
     document.body.appendChild(toast);
     requestAnimationFrame(() => toast.classList.add("open"));
 
-    let closed = false;
-    const dismiss = () => {
-      if (closed) return;
-      closed = true;
+    setTimeout(() => {
       sessionStorage.setItem("z7-demo-notice-dismissed", "1");
       toast.classList.remove("open");
-      setTimeout(() => toast.remove(), 320);
-    };
-
-    const timer = setTimeout(dismiss, 4500);
-    toast.querySelector(".z7-toast-close").addEventListener("click", () => {
-      clearTimeout(timer);
-      dismiss();
-    });
+      setTimeout(() => toast.remove(), 340);
+    }, 3200);
   }
 
   document.addEventListener("DOMContentLoaded", () => {
