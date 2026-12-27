@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Z-7 Research — Public Demo (Simulated Data)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%230f172a'/><text x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'>Z7</text></svg>" />
+  <script>
+    (function () {
+      try {
+        var pref = localStorage.getItem("z7-theme") || "light";
+        var resolved = pref === "system"
+          ? (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+          : (pref === "dark" ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", resolved);
+        document.documentElement.setAttribute("data-theme-pref", pref);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./vendor/lightweight-charts.standalone.production.js"></script>
+  <script src="./static-adapter.js"></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Persistent horizontal top navigation bar -->
+    <header class="topbar" role="banner">
+      <div class="topbar-left">
+        <div class="wordmark" aria-label="Z-7 Research — Five-Factor Trading Terminal">
+          <span class="wordmark-mark">Z-7</span>
+          <span class="wordmark-sub">Research</span>
+        </div>
+        <nav class="nav-tabs" role="tablist" aria-label="Primary workspaces">
+          <button class="nav-tab active" data-view="terminal" role="tab" aria-selected="true">Terminal</button>
+          <button class="nav-tab" data-view="backtest" role="tab" aria-selected="false">Backtest</button>
+          <button class="nav-tab" data-view="ledger" role="tab" aria-selected="false">Trade Ledger</button>
+          <button class="nav-tab" data-view="risk" role="tab" aria-selected="false">Risk</button>
+          <button class="nav-tab" data-view="methodology" role="tab" aria-selected="false">Methodology</button>
+          <button class="nav-tab" data-view="nse-results" role="tab" aria-selected="false">NSE Results</button>
+        </nav>
+      </div>
+
+      <div class="topbar-right">
+        <div class="split-switcher" role="group" aria-label="Evaluation period">
+          <button class="split-btn active" data-split="dev" type="button">
+            Dev <span class="split-dates">2022–2025</span>
+          </button>
+          <button class="split-btn" data-split="test" type="button">
+            Final Test <span class="split-dates">2025–2026</span>
+          </button>
+        </div>
+
+        <div class="theme-control" role="group" aria-label="Appearance">
+          <button id="theme-toggle-btn" class="theme-toggle-btn" type="button" title="Toggle appearance (Light / Dark / System)" aria-haspopup="menu" aria-expanded="false">
+            <svg class="theme-icon icon-sun" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="8" r="3"></circle>
+              <line x1="8" y1="1.5" x2="8" y2="3"></line>
+              <line x1="8" y1="13" x2="8" y2="14.5"></line>
+              <line x1="1.5" y1="8" x2="3" y2="8"></line>
+              <line x1="13" y1="8" x2="14.5" y2="8"></line>
+              <line x1="3.4" y1="3.4" x2="4.5" y2="4.5"></line>
+              <line x1="11.5" y1="11.5" x2="12.6" y2="12.6"></line>
+              <line x1="12.6" y1="3.4" x2="11.5" y2="4.5"></line>
+              <line x1="4.5" y1="11.5" x2="3.4" y2="12.6"></line>
+            </svg>
+            <svg class="theme-icon icon-moon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M13.2 9.8A5.5 5.5 0 0 1 6.2 2.8a5.5 5.5 0 1 0 7 7z"></path>
+            </svg>
+            <span id="theme-toggle-label" class="theme-label">Light</span>
+          </button>
+          <div id="theme-menu" class="theme-menu hidden" role="menu" aria-label="Appearance preference">
+            <button class="theme-menu-item" data-theme-pref="light" role="menuitemradio" type="button">Light</button>
+            <button class="theme-menu-item" data-theme-pref="dark" role="menuitemradio" type="button">Dark</button>
+            <button class="theme-menu-item" data-theme-pref="system" role="menuitemradio" type="button">System</button>
+          </div>
+        </div>
+
+        <div class="sim-status demo-label" title="Public static demonstration running on reproducible synthetic OHLCV data (seed 20261227) with fictional tickers. Real NSE aggregate results are shown separately under the NSE Results tab.">
+          <span class="sim-dot" aria-hidden="true"></span>
+          <span>Public Demo · Simulated Market Data</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Loading / Error Banner -->
+    <div id="global-status" class="global-status hidden" role="status"></div>
+
+    <!-- Main workspace container -->
+    <main class="main-content" id="main-content">
+      <!-- ==================== TERMINAL WORKSPACE ==================== -->
+      <section id="view-terminal" class="workspace active" aria-label="Terminal workstation">
+        <div class="terminal-grid">
+          <!-- LEFT: Market Watch (~18%) -->
+          <aside class="panel panel-watchlist" aria-label="Market Watch">
+            <div class="panel-header">
+              <span class="panel-title">Market Watch</span>
+              <span class="panel-meta" id="wl-exchange">SIM · INR</span>
+            </div>
+            <div class="watchlist-table-wrap">
+              <table class="data-table watchlist-table">
+                <thead>
+                  <tr>
+                    <th class="col-left">Symbol</th>
+                    <th class="col-right">Close</th>
+                    <th class="col-right">Chg %</th>
+                    <th class="col-right">Signal</th>
+                  </tr>
+                </thead>
+                <tbody id="watchlist-body"></tbody>
+              </table>
+            </div>
+            <div class="watchlist-foot" id="watchlist-foot">
+              <div class="wf-row">
+                <span class="wf-label">Replay Session</span>
+                <span class="wf-val tabular" id="wl-date">—</span>
+              </div>
+              <div class="wf-row">
+                <span class="wf-label">Dataset Role</span>
+                <span class="wf-val" id="wl-role">—</span>
+              </div>
+              <div class="wf-row">
+                <span class="wf-label">Actual Range</span>
+                <span class="wf-val tabular" id="wl-actual-range">—</span>
+              </div>
+              <div class="wf-row">
+                <span class="wf-label">Execution Model</span>
+                <span class="wf-val">Close Signal → Next Open</span>
+              </div>
+            </div>
+          </aside>
+
+          <!-- CENTER: Financial Chart (~57%) -->
+          <section class="panel panel-chart" aria-label="Price chart">
+            <div class="chart-header">
+              <div class="chart-ident">
+                <span class="chart-symbol" id="chart-symbol">—</span>
+                <span class="chart-name" id="chart-name">—</span>
+                <span class="chart-sector" id="chart-sector">—</span>
+              </div>
+              <div class="chart-ohlcv tabular" id="chart-ohlcv">
+                <span id="hdr-date-tag" class="hdr-date-tag">Session —</span>
+                <span>O <b id="hdr-open">—</b></span>
+                <span>H <b id="hdr-high">—</b></span>
+                <span>L <b id="hdr-low">—</b></span>
+                <span>C <b id="hdr-close">—</b></span>
+                <span id="hdr-chg-wrap">Chg <b id="hdr-chg">—</b></span>
+                <span>Vol <b id="hdr-vol">—</b></span>
+              </div>
+            </div>
+            <div id="chart-exec-hover" class="chart-exec-hover hidden" role="status" aria-live="polite"></div>
+
+            <div class="chart-toolbar">
+              <div class="range-group" role="group" aria-label="Chart range">
+                <button class="tool-btn" data-range="63" type="button">3M</button>
+                <button class="tool-btn" data-range="126" type="button">6M</button>
+                <button class="tool-btn" data-range="252" type="button">1Y</button>
+                <button class="tool-btn active" data-range="split" type="button">Split</button>
+                <button class="tool-btn" data-range="all" type="button">All</button>
+              </div>
+
+              <div class="overlay-toggles">
+                <label class="ema-toggle"><input type="checkbox" id="toggle-ema20" checked /><span class="swatch swatch-ema20"></span>EMA 20</label>
+                <label class="ema-toggle"><input type="checkbox" id="toggle-ema50" checked /><span class="swatch swatch-ema50"></span>EMA 50</label>
+                <label class="ema-toggle"><input type="checkbox" id="toggle-ema100" checked /><span class="swatch swatch-ema100"></span>EMA 100</label>
+                <label class="ema-toggle"><input type="checkbox" id="toggle-markers" checked /><span class="swatch swatch-marker"></span>Executions</label>
+              </div>
+
+              <div class="marker-legend" title="Compact markers: B = Buy Fill, S = Sell Signal Exit, ST = Intraday Stop-Loss, G = Gap-Down Open Stop-Loss. Hover any marked bar for full execution details.">
+                <span class="legend-item"><span class="legend-dot up"></span>B: Buy Fill</span>
+                <span class="legend-item"><span class="legend-dot down"></span>S / ST / G: Exit Fill</span>
+              </div>
+            </div>
+
+            <div id="price-chart-container" class="price-chart-container"></div>
+
+            <!-- Historical Replay Control Bar -->
+            <div class="replay-bar" aria-label="Historical replay controls">
+              <div class="replay-left">
+                <span class="replay-label">Historical Replay</span>
+                <button id="replay-prev" class="tool-btn" type="button" title="Previous session">&lt;</button>
+                <button id="replay-play" class="tool-btn" type="button" title="Play / Pause replay">Play</button>
+                <button id="replay-next" class="tool-btn" type="button" title="Next session">&gt;</button>
+                <button id="replay-end" class="tool-btn" type="button" title="Jump to end of split">End</button>
+              </div>
+              <input id="replay-slider" class="replay-slider" type="range" min="0" max="0" value="0" aria-label="Replay date slider" />
+              <div class="replay-right">
+                <input id="replay-date-input" class="replay-date-input tabular" type="date" aria-label="Select replay date" />
+                <span class="replay-hint">Future bars hidden</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- RIGHT: Five-Factor Decision Engine (~25%) -->
+          <aside class="panel panel-decision" aria-label="Five-Factor Decision Engine">
+            <div class="panel-header">
+              <span class="panel-title">Five-Factor Decision Engine</span>
+              <span class="panel-meta tabular" id="dec-date">—</span>
+            </div>
+
+            <div class="decision-body">
+              <!-- Decision headline -->
+              <div class="decision-summary">
+                <div class="decision-row">
+                  <span class="decision-label">Signal at Close</span>
+                  <span id="dec-badge" class="signal-text">—</span>
+                </div>
+                <div class="decision-row">
+                  <span class="decision-label">Composite Score</span>
+                  <span id="dec-score" class="dec-score tabular">—</span>
+                </div>
+                <div class="score-scale" aria-label="Composite score scale from -1 to +1">
+                  <div class="score-track">
+                    <div class="score-zero"></div>
+                    <div class="score-thresh thresh-sell" title="SELL threshold: -0.15"></div>
+                    <div class="score-thresh thresh-buy" title="BUY threshold: +0.25"></div>
+                    <div id="score-marker" class="score-marker"></div>
+                  </div>
+                  <div class="score-ticks tabular">
+                    <span style="left:0%; transform:none;">-1.0</span>
+                    <span style="left:42.5%; color:var(--neg);">-0.15</span>
+                    <span style="left:62.5%; color:var(--pos);">+0.25</span>
+                    <span style="right:0%; transform:none;">+1.0</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Factor contribution bars + compact table -->
+              <div class="decision-section">
+                <div class="subhead">Factor Contributions (Weighted)</div>
+                <div id="factor-list" class="factor-list"></div>
+              </div>
+
+              <!-- Engine explanation -->
+              <div class="decision-section">
+                <div class="subhead">Engine Explanation</div>
+                <p id="dec-reason" class="dec-reason">—</p>
+              </div>
+
+              <!-- Position / Risk context -->
+              <div class="decision-section">
+                <div class="subhead">Execution &amp; Risk Context</div>
+                <dl class="kv-grid" id="dec-context">
+                  <div><dt>Execution Note</dt><dd id="ctx-exec-note">—</dd></div>
+                  <div><dt>Position Held</dt><dd id="ctx-position" class="tabular">—</dd></div>
+                  <div><dt>Stop-Loss Level</dt><dd id="ctx-stop" class="tabular">—</dd></div>
+                  <div><dt>Portfolio Risk State</dt><dd id="ctx-risk-state">—</dd></div>
+                  <div><dt>ATR (14)</dt><dd id="ctx-atr" class="tabular">—</dd></div>
+                </dl>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- BOTTOM: Integrated Portfolio & Executions Strip -->
+        <section class="panel terminal-bottom" aria-label="Portfolio state and recent executions">
+          <div class="portfolio-strip">
+            <div class="pstrip-item"><span class="pstrip-label">Portfolio Value</span><span class="pstrip-val tabular" id="pf-equity">—</span></div>
+            <div class="pstrip-item"><span class="pstrip-label">Available Cash</span><span class="pstrip-val tabular" id="pf-cash">—</span></div>
+            <div class="pstrip-item"><span class="pstrip-label">Invested Capital</span><span class="pstrip-val tabular" id="pf-invested">—</span></div>
+            <div class="pstrip-item"><span class="pstrip-label">Realized P&amp;L</span><span class="pstrip-val tabular" id="pf-realized">—</span></div>
+            <div class="pstrip-item"><span class="pstrip-label">Unrealized P&amp;L</span><span class="pstrip-val tabular" id="pf-unrealized">—</span></div>
+            <div class="pstrip-item"><span class="pstrip-label">Current Drawdown</span><span class="pstrip-val tabular" id="pf-drawdown">—</span></div>
+            <div class="pstrip-item"><span class="pstrip-label">Drawdown Breaker</span><span class="pstrip-val" id="pf-halt">—</span></div>
+            <div class="pstrip-tabs" role="tablist">
+              <button class="sub-tab active" data-bottom-tab="positions" type="button">Open Positions (<span id="count-positions">0</span>)</button>
+              <button class="sub-tab" data-bottom-tab="executions" type="button">Recent Executions (<span id="count-executions">0</span>)</button>
+            </div>
+          </div>
+
+          <div class="bottom-table-wrap">
+            <table id="bottom-positions-table" class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-left">Symbol</th>
+                  <th class="col-left">Signal Date</th>
+                  <th class="col-left">Entry Date</th>
+                  <th class="col-right">Qty</th>
+                  <th class="col-right">Entry Fill</th>
+                  <th class="col-right">Close</th>
+                  <th class="col-right">Stop-Loss</th>
+                  <th class="col-right">Market Value</th>
+                  <th class="col-right">Unrealized P&amp;L</th>
+                  <th class="col-right">Return %</th>
+                </tr>
+              </thead>
+              <tbody id="positions-body"></tbody>
+            </table>
+
+            <table id="bottom-executions-table" class="data-table hidden">
+              <thead>
+                <tr>
+                  <th class="col-left">Exec Date</th>
+                  <th class="col-left">Signal Date</th>
+                  <th class="col-left">Symbol</th>
+                  <th class="col-left">Side</th>
+                  <th class="col-right">Qty</th>
+                  <th class="col-right">Open / Trigger</th>
+                  <th class="col-right">Fill Price</th>
+                  <th class="col-right">Fees</th>
+                  <th class="col-right">Realized P&amp;L</th>
+                  <th class="col-left">Event</th>
+                </tr>
+              </thead>
+              <tbody id="executions-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== BACKTEST WORKSPACE ==================== -->
+      <section id="view-backtest" class="workspace" aria-label="Backtest analytics">
+        <div class="workspace-scroll">
+          <div class="ws-header">
+            <div>
+              <h1 class="ws-title">Backtest Performance</h1>
+              <p class="ws-subtitle" id="bt-subtitle">—</p>
+            </div>
+            <div class="ws-note" id="bt-role-note">—</div>
+          </div>
+
+          <!-- Compact horizontal performance summary (no oversized floating cards) -->
+          <div class="metrics-strip" id="bt-metrics-strip"></div>
+
+          <!-- Equity Curve + Drawdown -->
+          <div class="bt-charts-grid">
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">Equity Curve (INR)</span>
+                <div class="inline-legend">
+                  <span class="legend-item"><span class="legend-line strat"></span>Z-7 Research (5-Factor)</span>
+                  <span class="legend-item"><span class="legend-line bench"></span>Equal-Weight Buy &amp; Hold</span>
+                </div>
+              </div>
+              <div id="equity-chart-container" class="bt-chart-container"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">Drawdown Analysis (%)</span>
+                <div class="inline-legend">
+                  <span class="legend-item"><span class="legend-line dd-strat"></span>Strategy DD</span>
+                  <span class="legend-item"><span class="legend-line dd-bench"></span>Buy &amp; Hold DD</span>
+                  <span class="legend-item"><span class="legend-line dd-limit"></span>12% Breaker Policy</span>
+                </div>
+              </div>
+              <div id="drawdown-chart-container" class="bt-chart-container"></div>
+              <div class="panel-footnote" id="bt-dd-note">
+                A drawdown breaker halts new buy entries once reached; it is a risk control, not a guaranteed maximum possible loss (existing positions and gap-downs can push realized drawdown deeper).
+              </div>
+            </div>
+          </div>
+
+          <!-- Monthly Returns Chart + Table -->
+          <div class="bt-monthly-grid">
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">Monthly Returns (%)</span>
+                <span class="panel-meta tabular" id="bt-monthly-summary">—</span>
+              </div>
+              <div id="monthly-chart-container" class="bt-chart-container-sm"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">Monthly Returns Ledger</span>
+                <span class="panel-meta tabular">Target: 2.00% / mo</span>
+              </div>
+              <div class="table-scroll-sm">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th class="col-left">Month</th>
+                      <th class="col-right">Start Eq.</th>
+                      <th class="col-right">End Eq.</th>
+                      <th class="col-right">P&amp;L (INR)</th>
+                      <th class="col-right">Return %</th>
+                      <th class="col-right">Target</th>
+                    </tr>
+                  </thead>
+                  <tbody id="monthly-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Factor Ablation (explicitly labeled Development Split Only) -->
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Factor Ablation — Leave-One-Out Analysis</span>
+              <span class="panel-meta">Development Split Only (2022-09-01 to 2025-06-30)</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="col-left">Model Variant</th>
+                    <th class="col-left">Dropped Factor</th>
+                    <th class="col-right">Net P&amp;L (INR)</th>
+                    <th class="col-right">Total Return %</th>
+                    <th class="col-right">Δ vs Full Model</th>
+                    <th class="col-right">Max Drawdown %</th>
+                    <th class="col-right">Sharpe (Rf=6%)</th>
+                    <th class="col-right">Win Rate %</th>
+                    <th class="col-right">Closed Trades</th>
+                  </tr>
+                </thead>
+                <tbody id="ablation-body"></tbody>
+              </table>
+            </div>
+            <div class="panel-footnote">
+              Each ablation drops one factor and renormalizes the remaining four weights to sum to 1.00. Ablation is intentionally restricted to the development split; the final test split was never used for model selection or factor tuning.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TRADE LEDGER WORKSPACE ==================== -->
+      <section id="view-ledger" class="workspace" aria-label="Trade Ledger">
+        <div class="workspace-scroll">
+          <div class="ws-header">
+            <div>
+              <h1 class="ws-title">Trade Ledger</h1>
+              <p class="ws-subtitle" id="ledger-subtitle">—</p>
+            </div>
+            <div class="ledger-actions">
+              <button id="ledger-export-csv" class="btn-secondary" type="button">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <input id="ledger-search" class="filter-input" type="search" placeholder="Search symbol, reason, exit..." aria-label="Search trades" />
+            <select id="ledger-symbol" class="filter-select" aria-label="Filter by instrument">
+              <option value="">All Instruments</option>
+            </select>
+            <select id="ledger-outcome" class="filter-select" aria-label="Filter by outcome">
+              <option value="">All Outcomes</option>
+              <option value="win">Winners (&gt; 0)</option>
+              <option value="loss">Losers (&le; 0)</option>
+            </select>
+            <select id="ledger-exit" class="filter-select" aria-label="Filter by exit reason">
+              <option value="">All Exit Reasons</option>
+              <option value="SIGNAL_SELL">Sell Signal Exit</option>
+              <option value="STOP_LOSS_INTRADAY">Stop-Loss (Intraday)</option>
+              <option value="STOP_LOSS_GAP_OPEN">Stop-Loss (Gap Open)</option>
+            </select>
+            <label class="filter-date-label">From <input id="ledger-from" class="filter-date" type="date" aria-label="Entry date from" /></label>
+            <label class="filter-date-label">To <input id="ledger-to" class="filter-date" type="date" aria-label="Entry date to" /></label>
+            <button id="ledger-reset" class="tool-btn" type="button">Reset</button>
+            <span class="filter-count tabular" id="ledger-count">0 trades</span>
+          </div>
+
+          <div class="ledger-split">
+            <div class="panel ledger-table-panel">
+              <div class="table-wrap">
+                <table class="data-table ledger-table">
+                  <thead>
+                    <tr>
+                      <th class="col-left sortable" data-sort="symbol">Symbol</th>
+                      <th class="col-left sortable" data-sort="signal_date">Signal</th>
+                      <th class="col-left sortable" data-sort="entry_date">Entry</th>
+                      <th class="col-left sortable" data-sort="exit_date">Exit</th>
+                      <th class="col-right sortable" data-sort="shares">Qty</th>
+                      <th class="col-right sortable" data-sort="entry_fill_price">Entry Fill</th>
+                      <th class="col-right sortable" data-sort="exit_fill_price">Exit Fill</th>
+                      <th class="col-right sortable" data-sort="total_fees">Fees</th>
+                      <th class="col-right sortable" data-sort="net_pnl">Realized P&amp;L</th>
+                      <th class="col-right sortable" data-sort="return_pct">Return %</th>
+                      <th class="col-left sortable" data-sort="exit_reason">Exit Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ledger-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <aside class="panel ledger-detail" id="ledger-detail" aria-label="Selected trade details">
+              <div class="panel-header">
+                <span class="panel-title">Trade Inspection</span>
+                <button id="jump-to-terminal" class="tool-btn hidden" type="button">Open in Terminal</button>
+              </div>
+              <div id="ledger-detail-body" class="detail-body">
+                <p class="empty-state">Select a trade row to inspect entry decision factors, fills, costs, and exit rationale.</p>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RISK WORKSPACE ==================== -->
+      <section id="view-risk" class="workspace" aria-label="Risk Management">
+        <div class="workspace-scroll">
+          <div class="ws-header">
+            <div>
+              <h1 class="ws-title">Risk Management</h1>
+              <p class="ws-subtitle" id="risk-subtitle">—</p>
+            </div>
+            <div class="ws-note">Configured rules read directly from <code>trading_engine/config.py</code></div>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">Configured Risk Policies</span>
+                <span class="panel-meta">Fixed Pre-Evaluation</span>
+              </div>
+              <table class="data-table kv-table">
+                <thead>
+                  <tr><th class="col-left">Parameter</th><th class="col-right">Configured Value</th><th class="col-left">Rationale</th></tr>
+                </thead>
+                <tbody id="risk-policy-body"></tbody>
+              </table>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">Observed Historical Outcomes</span>
+                <span class="panel-meta" id="risk-outcome-period">—</span>
+              </div>
+              <table class="data-table kv-table">
+                <thead>
+                  <tr><th class="col-left">Metric</th><th class="col-right">Observed Value</th><th class="col-left">Notes</th></tr>
+                </thead>
+                <tbody id="risk-outcome-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">Overnight Gap Risk &amp; Stop-Loss Mechanics</span>
+              </div>
+              <div class="prose-compact">
+                <p>Z-7 Research models stop-losses on daily OHLC bars with explicit gap handling. When an instrument opens <strong>at or below</strong> its stop price, the backtester fills at the <strong>opening price</strong> (less unfavorable slippage and delivery fees), never at the theoretical stop price.</p>
+                <p>This reflects real NSE equity delivery risk: overnight earnings releases, global macro shocks, or index sell-offs can push price past a stop before continuous trading opens. Consequently, realized loss on a trade—and total portfolio drawdown—can exceed the nominal 1.0% per-trade risk budget or the 12.0% drawdown breaker.</p>
+                <p>Once peak-to-trough drawdown reaches 12.0%, the engine halts <em>new</em> BUY entries. Existing positions remain protected by their stop-loss and SELL signal exits.</p>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <span class="panel-title">NSE Delivery Cost &amp; Slippage Schedule</span>
+                <span class="panel-meta">Discount Broker Approximation</span>
+              </div>
+              <table class="data-table kv-table">
+                <thead>
+                  <tr><th class="col-left">Component</th><th class="col-right">Rate / Amount</th><th class="col-left">Applies To</th></tr>
+                </thead>
+                <tbody id="cost-schedule-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== METHODOLOGY WORKSPACE ==================== -->
+      <section id="view-methodology" class="workspace" aria-label="Research Methodology">
+        <div class="workspace-scroll">
+          <div class="ws-header">
+            <div>
+              <h1 class="ws-title">Research Methodology</h1>
+              <p class="ws-subtitle">Explainable five-factor NSE equity research framework — Phase 1 specification and Phase 2 terminal</p>
+            </div>
+          </div>
+
+          <div class="method-layout">
+            <div class="panel method-section">
+              <div class="panel-header"><span class="panel-title">1. System Purpose &amp; Scope</span></div>
+              <div class="prose-compact">
+                <p><strong>Z-7 Research</strong> is a deterministic, long-only daily research engine using a five-factor methodology on NSE large-cap Indian equities (<code>RELIANCE</code>, <code>TCS</code>, <code>HDFCBANK</code>, <code>INFY</code>, <code>ICICIBANK</code>) with ₹1,00,000 simulated capital. <em>Z-7</em> is the product name, not the factor count. It executes no live orders and connects to no broker API.</p>
+                <p>Every BUY, SELL, or STAY OUT decision is produced by a linear weighted sum of five mathematically defined, normalized factors in <code>[-1, +1]</code>, accompanied by an auditable breakdown of factor scores, contributions, and human-readable reasoning.</p>
+              </div>
+            </div>
+
+            <div class="panel method-section">
+              <div class="panel-header"><span class="panel-title">2. Five Normalized Factors</span></div>
+              <table class="data-table method-table">
+                <thead>
+                  <tr>
+                    <th class="col-left">Factor</th>
+                    <th class="col-right">Weight</th>
+                    <th class="col-left">Formula (Close of Day t, strictly causal)</th>
+                    <th class="col-left">Rationale</th>
+                  </tr>
+                </thead>
+                <tbody id="method-factors-body"></tbody>
+              </table>
+              <div class="panel-footnote">
+                <strong>Note on the custom factor (Candle-Rejection Imbalance):</strong> Measures relative lower-wick versus upper-wick length, smoothed via EMA(5). On official NSE data (development split), removing it worsened return by −0.68% and increased max drawdown from 12.32% to 13.91% — a modest, positive contribution rather than a dramatic edge.
+              </div>
+            </div>
+
+            <div class="two-col-grid">
+              <div class="panel method-section">
+                <div class="panel-header"><span class="panel-title">3. Decision Rule &amp; Execution Timing</span></div>
+                <div class="prose-compact">
+                  <p><code>S_t = Σ (w_i × f_{i,t})</code>, where weights sum to <code>1.00</code> and every active factor must be finite (non-NaN).</p>
+                  <p><strong>Hysteresis thresholds:</strong> <code>BUY</code> when <code>S_t ≥ +0.25</code>; <code>SELL</code> when <code>S_t ≤ −0.15</code>; otherwise <code>STAY OUT</code>. Requiring stronger conviction to enter than to exit reduces unnecessary churn near zero.</p>
+                  <p><strong>Look-ahead bias prevention:</strong> Indicators and signals are calculated strictly from bars up to and including the close of day <code>t</code>. Approved orders execute at the <strong>open of session <code>t+1</code></strong> with unfavorable slippage and NSE delivery fees. Unit tests mutate all future bars after a cutoff to verify earlier factor values remain identical.</p>
+                </div>
+              </div>
+
+              <div class="panel method-section">
+                <div class="panel-header"><span class="panel-title">4. Data Provenance &amp; Split Separation</span></div>
+                <div class="prose-compact" id="method-provenance"></div>
+              </div>
+            </div>
+
+            <div class="panel method-section">
+              <div class="panel-header"><span class="panel-title">5. Known Limitations &amp; Deliberate Omissions</span></div>
+              <ul class="method-list">
+                <li><strong>No drawdown recovery rule:</strong> Once the 12% breaker triggers on the development split (2023-10-25), the engine remains halted in cash for the rest of that period, missing subsequent bull-market gains.</li>
+                <li><strong>Small static universe &amp; survivorship bias:</strong> Uses five current Nifty 50 constituents rather than point-in-time historical index membership.</li>
+                <li><strong>No sector concentration cap:</strong> <code>HDFCBANK.NS</code> and <code>ICICIBANK.NS</code> are both banking names and may be held simultaneously.</li>
+                <li><strong>No trailing stops or dynamic profit-taking:</strong> Only initial ATR-based protective stops and composite SELL signals close positions.</li>
+                <li><strong>Daily bars, long-only:</strong> No intraday execution, short selling, derivatives, or cash-dividend accounting beyond adjusted OHLC series.</li>
+              </ul>
+            </div>
+
+            <div class="panel method-section">
+              <div class="panel-header"><span class="panel-title">6. Sources &amp; Credits</span></div>
+              <div class="prose-compact">
+                <p><strong>Primary Market Data Source:</strong> Official National Stock Exchange of India Limited (NSE) historical security-wise CSV downloads (<code>https://www.nseindia.com/report-detail/eq_security</code>, series <code>EQ</code>, ₹0 cost, no registration/API key). Additional official NSE portals referenced: <code>https://data.nseindia.com/raw-data</code> and <code>https://www.nseindia.com/all-reports</code>. Coverage: <code>2022-01-03</code> to <code>2026-12-24</code> (1,235 bars/symbol, downloaded <code>2026-12-27</code>). Verified 1:1 bonus adjustments applied prior to ex-date for <code>RELIANCE</code> (<code>2024-10-28</code>) and <code>HDFCBANK</code> (<code>2025-08-26</code>); cash dividends are not reinvested. Historical exchange data remains the property of NSE / NSE Data &amp; Analytics Ltd; do not publicly redistribute raw CSVs without authorization.</p>
+                <p><strong>Charting Library:</strong> TradingView Lightweight Charts™ v4.2.1 (Apache License 2.0), Copyright (c) TradingView, Inc. — <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">https://www.tradingview.com/</a> (license text &amp; NOTICE included in <code>web/vendor/NOTICE</code>).</p>
+                <p><strong>Core Stack:</strong> Python 3.12 (PSF License), NumPy (BSD-3-Clause), Pandas (BSD-3-Clause), pytest (MIT). No paid APIs, API keys, or external AI inference services are required to run Z-7 Research.</p>
+                <p style="color:var(--ink-muted); font-size:11px;">Z-7 Research is an independent hackathon research project and is not affiliated with, sponsored by, or endorsed by NSE or TradingView.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- ==================== ORIGINAL NSE RESEARCH RESULTS (STATIC DEMO ONLY) ==================== -->
+      <section id="view-nse-results" class="workspace" aria-label="Original NSE Research Results">
+        <div class="workspace-scroll">
+          <div class="ws-header">
+            <div>
+              <h1 class="ws-title">Original NSE Research Results</h1>
+              <p class="ws-subtitle">Permitted aggregate backtest metrics from official NSE India eq_security data (2022-01-03 to 2026-12-24). Strictly separated from the simulated public demo.</p>
+            </div>
+            <div class="ws-note">Aggregate metrics only · No raw NSE prices published</div>
+          </div>
+          <div id="nse-results-mount" style="display:flex; flex-direction:column; gap:12px;">
+            <p class="empty-state">Loading aggregate official NSE summary...</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

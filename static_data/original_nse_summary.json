@@ -1,0 +1,170 @@
+{
+  "source": "Official NSE India eq_security historical CSVs (downloaded 2026-12-27, 1,235 bars/symbol)",
+  "universe": [
+    "RELIANCE",
+    "TCS",
+    "HDFCBANK",
+    "INFY",
+    "ICICIBANK"
+  ],
+  "corporate_actions": [
+    "RELIANCE 1:1 bonus ex 2024-10-28 (699 pre-ex bars: OHLC/2, Vol*2)",
+    "HDFCBANK 1:1 bonus ex 2025-08-26 (905 pre-ex bars: OHLC/2, Vol*2)"
+  ],
+  "summary": {
+    "dev": {
+      "strategy": {
+        "name": "5-Factor (Dev)",
+        "period": "2022-09-01 to 2025-06-30",
+        "initial_capital": 100000.0,
+        "final_equity": 89984.54,
+        "net_profit": -10015.46,
+        "realized_pnl": -10015.46,
+        "unrealized_pnl": 0,
+        "total_return_pct": -10.02,
+        "max_drawdown_pct": 12.32,
+        "sharpe_ratio": -1.87,
+        "total_trades": 18,
+        "winning_trades": 3,
+        "win_rate_pct": 16.67,
+        "profit_factor": 0.14,
+        "avg_trade_pnl": -556.41,
+        "stop_exits": 12,
+        "gap_stop_exits": 0,
+        "total_fees": 1149.67,
+        "total_slippage": 387.98,
+        "months_total": 34,
+        "months_target_hit": 1,
+        "target_hit_rate_pct": 2.94,
+        "drawdown_halt_triggered": true,
+        "drawdown_halt_date": "2023-10-25",
+        "open_positions_at_end": 0
+      },
+      "benchmark": {
+        "name": "Equal-Weight Buy & Hold",
+        "period": "2022-09-01 to 2025-06-30",
+        "initial_capital": 100000.0,
+        "final_equity": 127100.59,
+        "net_profit": 27100.59,
+        "total_return_pct": 27.1,
+        "max_drawdown_pct": 14.9,
+        "sharpe_ratio": 0.27,
+        "total_fees": 115.26,
+        "total_slippage": 48.56,
+        "months_total": 34,
+        "months_target_hit": 10
+      }
+    },
+    "test": {
+      "strategy": {
+        "name": "5-Factor (Final Test)",
+        "period": "2025-07-01 to 2026-12-24",
+        "initial_capital": 100000.0,
+        "final_equity": 92397.54,
+        "net_profit": -7602.46,
+        "realized_pnl": -10186.13,
+        "unrealized_pnl": 2583.68,
+        "total_return_pct": -7.6,
+        "max_drawdown_pct": 7.62,
+        "sharpe_ratio": -1.76,
+        "total_trades": 15,
+        "winning_trades": 2,
+        "win_rate_pct": 13.33,
+        "profit_factor": 0.05,
+        "avg_trade_pnl": -679.08,
+        "stop_exits": 12,
+        "gap_stop_exits": 3,
+        "total_fees": 998.2,
+        "total_slippage": 339.86,
+        "months_total": 18,
+        "months_target_hit": 1,
+        "target_hit_rate_pct": 5.56,
+        "drawdown_halt_triggered": false,
+        "drawdown_halt_date": null,
+        "open_positions_at_end": 2
+      },
+      "benchmark": {
+        "name": "Equal-Weight Buy & Hold",
+        "period": "2025-07-01 to 2026-12-24",
+        "initial_capital": 100000.0,
+        "final_equity": 84786.25,
+        "net_profit": -15213.75,
+        "total_return_pct": -15.21,
+        "max_drawdown_pct": 26.11,
+        "sharpe_ratio": -1.13,
+        "total_fees": 111.48,
+        "total_slippage": 46.97,
+        "months_total": 18,
+        "months_target_hit": 6
+      }
+    }
+  },
+  "ablation_dev": [
+    {
+      "variant": "Full (5 factors)",
+      "dropped_factor": "none",
+      "net_profit": -10015.46,
+      "return_pct": -10.02,
+      "delta_return_pct": 0.0,
+      "max_dd_pct": 12.32,
+      "sharpe": -1.87,
+      "win_rate_pct": 16.67,
+      "trades": 18
+    },
+    {
+      "variant": "Without trend",
+      "dropped_factor": "trend",
+      "net_profit": -4063.22,
+      "return_pct": -4.06,
+      "delta_return_pct": 5.96,
+      "max_dd_pct": 12.44,
+      "sharpe": -0.92,
+      "win_rate_pct": 35.0,
+      "trades": 40
+    },
+    {
+      "variant": "Without momentum",
+      "dropped_factor": "momentum",
+      "net_profit": -10556.96,
+      "return_pct": -10.56,
+      "delta_return_pct": -0.54,
+      "max_dd_pct": 12.27,
+      "sharpe": -2.6,
+      "win_rate_pct": 8.33,
+      "trades": 12
+    },
+    {
+      "variant": "Without volatility",
+      "dropped_factor": "volatility",
+      "net_profit": -11558.54,
+      "return_pct": -11.56,
+      "delta_return_pct": -1.54,
+      "max_dd_pct": 13.02,
+      "sharpe": -2.03,
+      "win_rate_pct": 15.79,
+      "trades": 19
+    },
+    {
+      "variant": "Without volume",
+      "dropped_factor": "volume",
+      "net_profit": -7490.37,
+      "return_pct": -7.49,
+      "delta_return_pct": 2.53,
+      "max_dd_pct": 12.98,
+      "sharpe": -0.92,
+      "win_rate_pct": 28.21,
+      "trades": 39
+    },
+    {
+      "variant": "Without rejection",
+      "dropped_factor": "rejection",
+      "net_profit": -10698.78,
+      "return_pct": -10.7,
+      "delta_return_pct": -0.68,
+      "max_dd_pct": 13.91,
+      "sharpe": -1.7,
+      "win_rate_pct": 26.32,
+      "trades": 19
+    }
+  ]
+}
