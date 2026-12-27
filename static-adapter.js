@@ -176,73 +176,8 @@
     }
   }
 
-  // Small centered Apple-style frosted notice box (non-blocking, auto-fades out in 3.2s)
-  function mountDemoNotice() {
-    if (sessionStorage.getItem("z7-demo-notice-dismissed") === "1") return;
-
-    const style = document.createElement("style");
-    style.id = "z7-demo-notice-style";
-    style.textContent = `
-      .z7-toast {
-        position: fixed; left: 50%; top: 50%; z-index: 9000;
-        transform: translate(-50%, -44%) scale(0.96);
-        width: 290px; max-width: calc(100vw - 32px);
-        padding: 13px 16px;
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.72);
-        border: 1px solid rgba(15, 23, 42, 0.10);
-        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-        backdrop-filter: blur(22px) saturate(180%);
-        -webkit-backdrop-filter: blur(22px) saturate(180%);
-        color: #0f172a;
-        text-align: center;
-        pointer-events: none;
-        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
-        opacity: 0;
-        transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-      [data-theme="dark"] .z7-toast {
-        background: rgba(21, 26, 34, 0.74);
-        border-color: rgba(255, 255, 255, 0.12);
-        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        color: #f1f5f9;
-      }
-      .z7-toast.open {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1);
-      }
-      .z7-toast-title {
-        display: block; font-size: 12.5px; font-weight: 600;
-        letter-spacing: -0.01em; margin-bottom: 3px;
-      }
-      .z7-toast-body {
-        margin: 0; font-size: 11px; line-height: 1.4; color: #475569;
-      }
-      [data-theme="dark"] .z7-toast-body { color: #b4bfcf; }
-    `;
-    document.head.appendChild(style);
-
-    const toast = document.createElement("div");
-    toast.className = "z7-toast";
-    toast.setAttribute("role", "status");
-    toast.setAttribute("aria-live", "polite");
-    toast.innerHTML = `
-      <span class="z7-toast-title">Public Demo · Synthetic Data</span>
-      <p class="z7-toast-body">Fictional tickers for demo only. Real NSE aggregates in <strong>NSE Results</strong>.</p>
-    `;
-    document.body.appendChild(toast);
-    requestAnimationFrame(() => toast.classList.add("open"));
-
-    setTimeout(() => {
-      sessionStorage.setItem("z7-demo-notice-dismissed", "1");
-      toast.classList.remove("open");
-      setTimeout(() => toast.remove(), 340);
-    }, 3200);
-  }
-
   document.addEventListener("DOMContentLoaded", () => {
     renderOriginalNseView();
-    mountDemoNotice();
     // Wire the static-only "NSE Results" tab without modifying web/app.js
     const nseBtn = document.querySelector('.nav-tab[data-view="nse-results"]');
     if (nseBtn) {
