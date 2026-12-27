@@ -176,8 +176,163 @@
     }
   }
 
+  // Apple-style frosted glass welcome sheet (public simulated demo only)
+  function mountDemoNotice() {
+    if (sessionStorage.getItem("z7-demo-notice-dismissed") === "1") return;
+
+    const style = document.createElement("style");
+    style.id = "z7-demo-notice-style";
+    style.textContent = `
+      .z7-notice-backdrop {
+        position: fixed; inset: 0; z-index: 9000;
+        display: flex; align-items: center; justify-content: center;
+        padding: 24px;
+        background: rgba(15, 23, 42, 0.24);
+        backdrop-filter: blur(14px) saturate(140%);
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
+        opacity: 0; transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      [data-theme="dark"] .z7-notice-backdrop {
+        background: rgba(8, 11, 16, 0.46);
+      }
+      .z7-notice-backdrop.open { opacity: 1; }
+      .z7-notice-card {
+        width: 100%; max-width: 440px;
+        padding: 28px 28px 22px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.78);
+        border: 1px solid rgba(15, 23, 42, 0.10);
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        color: #0f172a;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+        transform: translateY(10px) scale(0.985);
+        transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+      }
+      [data-theme="dark"] .z7-notice-card {
+        background: rgba(21, 26, 34, 0.78);
+        border-color: rgba(255, 255, 255, 0.11);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        color: #f1f5f9;
+      }
+      .z7-notice-backdrop.open .z7-notice-card {
+        transform: translateY(0) scale(1);
+      }
+      .z7-notice-kicker {
+        font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #1e40af; margin-bottom: 6px;
+      }
+      [data-theme="dark"] .z7-notice-kicker { color: #60a5fa; }
+      .z7-notice-title {
+        margin: 0 0 10px; font-size: 20px; font-weight: 650;
+        letter-spacing: -0.02em; line-height: 1.25;
+      }
+      .z7-notice-body {
+        margin: 0 0 16px; font-size: 13px; line-height: 1.55;
+        color: #334155;
+      }
+      [data-theme="dark"] .z7-notice-body { color: #b4bfcf; }
+      .z7-notice-meta {
+        display: flex; flex-direction: column; gap: 6px;
+        padding: 10px 12px; margin-bottom: 20px;
+        border-radius: 8px;
+        background: rgba(15, 23, 42, 0.04);
+        border: 1px solid rgba(15, 23, 42, 0.07);
+        font-size: 11.5px; color: #475569;
+        font-variant-numeric: tabular-nums;
+      }
+      [data-theme="dark"] .z7-notice-meta {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(255, 255, 255, 0.08);
+        color: #9aa7ba;
+      }
+      .z7-notice-meta div {
+        display: flex; justify-content: space-between; gap: 12px;
+      }
+      .z7-notice-meta strong {
+        color: #0f172a; font-weight: 600;
+      }
+      [data-theme="dark"] .z7-notice-meta strong { color: #e5e9f0; }
+      .z7-notice-actions {
+        display: flex; gap: 8px; justify-content: flex-end;
+      }
+      .z7-notice-btn {
+        border: none; border-radius: 8px;
+        padding: 8px 16px; font-family: inherit;
+        font-size: 12.5px; font-weight: 600; cursor: pointer;
+        transition: opacity 0.15s ease, background 0.15s ease;
+      }
+      .z7-notice-btn-secondary {
+        background: rgba(15, 23, 42, 0.06); color: #0f172a;
+      }
+      .z7-notice-btn-secondary:hover { background: rgba(15, 23, 42, 0.11); }
+      [data-theme="dark"] .z7-notice-btn-secondary {
+        background: rgba(255, 255, 255, 0.08); color: #e5e9f0;
+      }
+      [data-theme="dark"] .z7-notice-btn-secondary:hover { background: rgba(255, 255, 255, 0.14); }
+      .z7-notice-btn-primary {
+        background: #0f172a; color: #ffffff;
+      }
+      .z7-notice-btn-primary:hover { opacity: 0.88; }
+      [data-theme="dark"] .z7-notice-btn-primary {
+        background: #e5e9f0; color: #0f172a;
+      }
+    `;
+    document.head.appendChild(style);
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "z7-notice-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-labelledby", "z7-notice-title");
+    backdrop.innerHTML = `
+      <div class="z7-notice-card">
+        <div class="z7-notice-kicker">Z-7 Research · Public Demo</div>
+        <h2 id="z7-notice-title" class="z7-notice-title">Simulated Market Data</h2>
+        <p class="z7-notice-body">
+          This interactive demo runs on reproducible <strong>synthetic OHLCV data</strong> using fictional tickers so no restricted exchange price series are redistributed publicly.
+        </p>
+        <div class="z7-notice-meta">
+          <div><span>Instruments</span><strong>ALPHA – EPSILON (Simulated)</strong></div>
+          <div><span>Generator Seed</span><strong>20261227 · 2022–2026</strong></div>
+          <div><span>Real NSE Results</span><strong>NSE Results tab (Aggregate only)</strong></div>
+        </div>
+        <div class="z7-notice-actions">
+          <button type="button" class="z7-notice-btn z7-notice-btn-secondary" id="z7-notice-nse">View NSE Results</button>
+          <button type="button" class="z7-notice-btn z7-notice-btn-primary" id="z7-notice-enter">Enter Terminal</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+    requestAnimationFrame(() => backdrop.classList.add("open"));
+
+    const dismiss = () => {
+      sessionStorage.setItem("z7-demo-notice-dismissed", "1");
+      backdrop.classList.remove("open");
+      setTimeout(() => backdrop.remove(), 340);
+    };
+
+    backdrop.querySelector("#z7-notice-enter").addEventListener("click", dismiss);
+    backdrop.querySelector("#z7-notice-nse").addEventListener("click", () => {
+      dismiss();
+      const tab = document.querySelector('.nav-tab[data-view="nse-results"]');
+      if (tab) tab.click();
+    });
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) dismiss();
+    });
+    document.addEventListener("keydown", function onEsc(e) {
+      if (e.key === "Escape") {
+        dismiss();
+        document.removeEventListener("keydown", onEsc);
+      }
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     renderOriginalNseView();
+    mountDemoNotice();
     // Wire the static-only "NSE Results" tab without modifying web/app.js
     const nseBtn = document.querySelector('.nav-tab[data-view="nse-results"]');
     if (nseBtn) {
